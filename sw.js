@@ -1,5 +1,5 @@
 // Guarda la app en el teléfono para que abra sin conexión
-const V='gastabonito-7dc8661597',F=["./", "gb-local.js", "config.js", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png", "fuentes/sg-400.woff2", "fuentes/sg-500.woff2", "fuentes/sg-700.woff2"];
+const V='gastabonito-65a6aa4b51',F=["./", "gb-local.js", "config.js", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png", "fuentes/sg-400.woff2", "fuentes/sg-500.woff2", "fuentes/sg-700.woff2"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('gastabonito-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
