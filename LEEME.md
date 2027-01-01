@@ -40,3 +40,7 @@ Todo lo demás funciona sin este paso. Google exige que cada app tenga su propio
 
 Google avisará de que la app «no está verificada»: es normal, porque es tuya y está en modo prueba.
 La app solo pide leer el correo, busca únicamente los avisos de BCP, Yape y Scotiabank, y pide permiso otra vez cuando pasa una hora.
+
+## Widget para iPhone
+
+El widget guarda lo que anotas en el propio widget. Para pasarlo a la app: toca **Pasar** en el widget, luego **Copiar**, abre GastaBonito desde tu pantalla de inicio y elige **Pegar del widget** en el menú. Los movimientos viajan en la parte del enlace que va después de `#`, que el navegador no envía al servidor.

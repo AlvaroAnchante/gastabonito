@@ -59,7 +59,7 @@ window.claude={use:async n=>partes[n]||null};
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),puesta=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 let dicho=false;try{dicho=!!sessionStorage.getItem('gb-instala')}catch{}
-if(ios&&!puesta&&!dicho&&!GB.volver)addEventListener('DOMContentLoaded',()=>{const d=document.createElement('dialog');d.id='instala';
+if(ios&&!puesta&&!dicho&&!GB.volver&&!/^#w=/.test(location.hash))addEventListener('DOMContentLoaded',()=>{const d=document.createElement('dialog');d.id='instala';
   d.innerHTML='<img src="icono-180.png" alt="" width="84" height="84" style="border-radius:20px"><h2 style="margin:12px 0 8px">Instala GastaBonito</h2><ol style="margin:0 0 14px;padding-left:22px;display:grid;gap:8px"><li>Toca <strong>Compartir</strong> en Safari (el cuadrado con la flecha).</li><li>Elige <strong>Añadir a pantalla de inicio</strong>.</li><li>Ábrela desde su icono y empieza ahí.</li></ol><p class="hint" style="margin-bottom:14px">Hazlo antes de registrar nada: lo que guardes en Safari no pasa a la app instalada.</p><button class="line" style="width:100%">Seguir en Safari</button>';
   document.body.append(d);d.querySelector('button').onclick=()=>{try{sessionStorage.setItem('gb-instala','1')}catch{}d.close()};d.showModal()});
 }

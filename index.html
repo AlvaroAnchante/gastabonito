@@ -287,12 +287,32 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 14px 14px;
   <h2 id="dht">Más opciones</h2>
   <ul class="menu">
     <li><button data-m="importar"><svg viewBox="0 0 24 24"><path d="M12 15V4m-5 5 5-5 5 5M5 20h14"/></svg>Importar desde Excel</button></li>
+    <li><button data-m="pega"><svg viewBox="0 0 24 24"><path d="M9 5H6v15h12V5h-3M9 3h6v4H9zM12 10v6m-3-3 3 3 3-3"/></svg>Pegar del widget</button></li>
     <li><button data-m="excel"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Descargar en Excel</button></li>
     <li><button data-m="edcat"><svg viewBox="0 0 24 24"><path d="M4 5h7l9 9-6 6-9-9zM8 9h.1"/></svg>Categorías</button></li>
     <li><button data-m="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg>Saldos y ajustes</button></li>
     <li><button data-m="copia"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2 2 4-4"/></svg>Copia de seguridad</button></li>
   </ul>
   <div class="pie"><button type="button" class="line" data-x autofocus style="flex:1">Cerrar</button></div>
+</dialog>
+<dialog id="dw" aria-labelledby="dwt">
+  <h2 id="dwt">Movimientos del widget</h2>
+  <form id="fw" novalidate>
+    <div id="w-lleva" hidden style="display:grid;gap:14px">
+      <p>Esta página está en el navegador. Para pasarlos a la app de tu pantalla de inicio:</p>
+      <ol style="margin:0;padding-left:22px;display:grid;gap:8px"><li>Toca <strong>Copiar</strong>.</li><li>Abre <strong>GastaBonito</strong> desde tu pantalla de inicio.</li><li>Toca el menú y luego <strong>Pegar del widget</strong>.</li></ol>
+      <button type="button" id="w-copia" class="main">Copiar</button>
+      <button type="button" id="w-aqui" class="line">Guardar en esta página</button>
+    </div>
+    <div id="w-pega" style="display:grid;gap:14px">
+      <p class="hint" id="w-ayuda">En el widget toca <strong>Pasar</strong> y después <strong>Copiar</strong>. Luego vuelve aquí.</p>
+      <button type="button" id="w-lee" class="inc">Pegar</button>
+      <label id="w-man">O pégalo aquí<input id="w-txt" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div id="w-res" aria-live="polite"></div>
+    </div>
+    <p id="ew" class="err" role="alert"></p>
+    <div class="pie"><button type="button" class="line" data-x id="xw">Cerrar</button><button class="main" id="okw" disabled>Guardar</button></div>
+  </form>
 </dialog>
 <dialog id="dk" aria-labelledby="dkt">
   <h2 id="dkt">Copia de seguridad</h2>
@@ -337,6 +357,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 14px 14px;
       <label class="chk" id="lrp"><input type="checkbox" id="irp"><span id="trp"></span></label>
       <div id="res"></div>
     </div>
+    <button type="button" id="pega" class="line">Pegar del widget</button>
     <p id="ei" class="err" role="alert"></p>
     <div class="pie"><button type="button" class="line" data-x id="xi">Cancelar</button><button class="main" id="oki" disabled>Importar</button></div>
   </form>
@@ -782,6 +803,38 @@ $('fi').onsubmit=async e=>{e.preventDefault();if(importando||!imp)return;const l
   const cr=cruces(antes,[...antes,...l]);
   toast(`${ok===1?'1 movimiento importado':ok+' movimientos importados'}${cr.length?`. ${cr.map(textoAlerta).join('. ')}`:''}`,async()=>{toast('Deshaciendo…');const r=await enTandas(docs,x=>col.doc(x.id).delete());toast(r.err?`Se quitaron ${r.ok} de ${l.length}. Revisa tu conexión y borra el resto a mano.`:'Importación deshecha')},cr.length>0)};
 
+/* Widget del iPhone: los movimientos llegan como texto (w=categorías~hora.céntimos.categoría.cuenta) */
+let wl=[],wTexto='';
+const wUlt=()=>{try{return Number(localStorage.getItem('gb-widget'))||0}catch{return 0}},wPon=v=>{try{localStorage.setItem('gb-widget',v)}catch{}};
+function leeW(t){const m=/w=([^~\s]*)~([\w.-]+)/.exec(String(t).replace(/%7E/gi,'~'));if(!m)return null;let cs;try{cs=m[1].split(/,|%2C/i).map(decodeURIComponent)}catch{return null}
+  const vis=new Set();return m[2].split('_').map(x=>{const a=x.split('.');if(a.length!==4||!a.every(y=>/^[0-9a-z]+$/.test(y)))return null;const ts=parseInt(a[0],36),cents=parseInt(a[1],36),c=+a[2],nom=(cs[c]||'').slice(0,40);
+    if(!(ts>1.6e12&&ts<Date.now()+864e5)||!(cents>0&&cents<=99999999999)||vis.has(ts)||!nom)return null;vis.add(ts);
+    const tipo=nom==='Ingreso'?'ingreso':'gasto',n=tipo==='ingreso'?'Otros ingresos':nom;return{id:'w-'+ts,ts,cents,tipo,cta:a[3]==='1'?'scotia':'bcp',fecha:iso(new Date(ts)),cat:hayCat(tipo,n)||n,nota:''}}).filter(Boolean)}
+function revisaW(t){wl=[];$('w-res').innerHTML='';$('ew').textContent='';$('okw').disabled=true;$('okw').textContent='Guardar';if(!String(t).trim())return;
+  const l=leeW(t);if(!l){$('ew').textContent='Ese texto no viene del widget. En el widget toca Pasar y después Copiar.';return}
+  const u=wUlt(),tom=new Set();wl=l.filter(o=>o.ts>u&&!movs.some(m=>m.id===o.id)).sort((a,b)=>b.ts-a.ts);
+  for(const o of wl){const q=movs.find(m=>!tom.has(m)&&!String(m.id).startsWith('w-')&&m.cta===o.cta&&m.tipo===o.tipo&&m.cents===o.cents&&Math.abs(local(m.fecha)-local(o.fecha))<=864e5);if(q)tom.add(q);o.on=!q;o.av=!!q}
+  $('w-res').innerHTML=wl.length?wl.map((o,i)=>`<label class="chk" style="padding:8px 0"><input type="checkbox" data-w="${i}"${o.on?' checked':''}><span><strong class="num">${din(signo(o),true)}</strong> ${esc(o.cat)}<br><span class="hint">${CTA[o.cta]}, ${esc(nomDia(o.fecha).toLowerCase())}${o.av?'. Parece que ya lo registraste':''}</span></span></label>`).join(''):'<p><strong>No hay movimientos nuevos.</strong> Los del widget ya están en GastaBonito.</p>';sumaW()}
+function sumaW(){const n=wl.filter(o=>o.on).length;$('okw').disabled=!n;$('okw').textContent=n?`Guardar ${n}`:'Guardar'}
+function verW(lleva){$('w-lleva').hidden=!lleva;$('w-lleva').style.display=lleva?'grid':'none';$('w-pega').style.display=lleva?'none':'grid';$('okw').hidden=!!lleva}
+function abreW(t=''){wl=[];$('w-txt').value='';verW(false);$('w-lee').hidden=$('w-man').hidden=$('w-ayuda').hidden=!!t;revisaW(t);if(!$('dw').open)$('dw').showModal()}
+$('pega').onclick=()=>{if($('di').open)$('di').close();abreW()};
+$('w-lee').onclick=async()=>{let t;try{t=await navigator.clipboard.readText()}catch{$('ew').textContent='No se pudo leer lo copiado. Mantén presionado el recuadro de abajo y elige Pegar.';$('w-txt').focus();return}
+  if(!t.trim()){$('ew').textContent='No hay nada copiado. En el widget toca Pasar y después Copiar.';return}revisaW(t)};
+$('w-txt').oninput=e=>revisaW(e.target.value);
+$('w-res').onchange=e=>{const o=wl[e.target.dataset.w];if(o){o.on=e.target.checked;sumaW()}};
+$('w-copia').onclick=async()=>{try{await navigator.clipboard.writeText('GastaBonito '+wTexto);$('ew').textContent='';$('w-copia').textContent='Copiado. Ahora abre la app'}catch{$('ew').textContent='No se pudo copiar. Inténtalo de nuevo.'}};
+$('w-aqui').onclick=()=>listo?abreW(wTexto):$('ew').textContent='Tus datos todavía se están cargando. Inténtalo en un momento.';
+$('dw').addEventListener('cancel',e=>{if(importando)e.preventDefault()});
+$('fw').onsubmit=async e=>{e.preventDefault();const l=wl.filter(o=>o.on);if(importando||!l.length||!listo)return;importando=true;for(const i of['okw','xw','w-lee'])$(i).disabled=true;$('ew').textContent='';
+  const antes=movs,u=wUlt(),{ok,err}=await enTandas(l,({id,cta:c,ts,cents,tipo,fecha,cat,nota})=>col.doc(id).set({tipo,cuenta:c,cents,fecha,cat,nota,ts,creado:ts}),n=>$('okw').textContent=`Guardando ${n} de ${l.length}`);
+  importando=false;for(const i of['okw','xw','w-lee'])$(i).disabled=false;
+  if(err){$('ew').textContent=`Se guardaron ${ok} de ${l.length}. ${motivo(err)} Puedes repetir sin que se dupliquen.`;sumaW();pronto();return}
+  wPon(Math.max(u,...wl.map(o=>o.ts)));$('dw').close();mes=l[0].fecha.slice(0,7);cambia(l[0].cta);
+  const cr=cruces(antes,[...antes,...l]);toast(`${ok===1?'1 movimiento guardado':ok+' movimientos guardados'}${cr.length?`. ${cr.map(textoAlerta).join('. ')}`:''}`,async()=>{const r=await enTandas(l,o=>col.doc(o.id).delete());if(!r.err)wPon(u);toast(r.err?'No se pudo deshacer todo. Revisa tu conexión.':'Listo, se quitaron')},cr.length>0)};
+if(/^#w=/.test(location.hash)){wTexto=location.hash.slice(1);try{history.replaceState(null,'',location.pathname)}catch{}
+  if(!(navigator.standalone||matchMedia('(display-mode:standalone)').matches)){verW(true);$('dw').showModal()}}
+
 /* Correo: lee los avisos de BCP, Yape y Scotiabank en Gmail y propone movimientos */
 const BUZON={'notificaciones@notificacionesbcp.com.pe':'bcp','notificaciones@yape.pe':'yape','bancadigital@scotiabank.com.pe':'scotia'};
 const REGLAS=[['Comida',/rappi|pedidosya|restau|pizza|caesar|kfc|bembos|burger|cafe|starbucks|tambo|oxxo|market|mayorsa|plaza vea|wong|metro\b|tottus|vivanda|minka|bocas|holi\b|chifa|poller|bodega|panaderia|listo|\bmass\b|licoreria|vendomatica|embotelladora/],['Transporte',/\buber|cabify|indrive|didi|metropolitano|linea 1|peaje|apparka|estacionamiento|primax|repsol|petro|grifo/],['Suscripciones',/netflix|spotify|disney|hbo|apple|google|openai|claude|anthropic|youtube|prime video/],['Ocio',/cinemark|cineplanet|cinepolis|steam|playstation|xbox|nintendo|riot/],['Salud',/inkafarma|mifarma|botica|clinica|farmacia/],['Estudios',/\bupc\b|cibertec|coursera|udemy|universidad|libreria/],['Servicios',/\bclaro\b|movistar|entel|bitel|luz del sur|sedapal|\benel\b|calidda|pluz/],['Compras',/falabella|ripley|oechsle|mercado ?libre|aliexpress|temu|shein|amazon|sodimac|promart/]];
@@ -929,7 +982,7 @@ $('fk').onsubmit=async e=>{e.preventDefault();if(!copia0||importando)return;impo
 
 /* Datos: cada persona tiene su propio espacio privado */
 const fallo=t=>{$('fallo').hidden=!t;$('fallo').textContent=t||''};
-const BOT='[data-add],#copia,#edcat,#trans,#correo,#ajustes,#importar,#edpre';
+const BOT='[data-add],#pega,#copia,#edcat,#trans,#correo,#ajustes,#importar,#edpre';
 const sinDatos=t=>{fallo(t);if(!listo){for(const i of['saldo','s-bcp','s-scotia'])$(i).textContent='—';$('lista').innerHTML=''}for(const b of $$(BOT))b.disabled=true};
 let marco=0;const pronto=()=>{if(!marco)marco=setTimeout(()=>{marco=0;pinta()},importando?400:0)};
 async function inicio(b){
@@ -947,6 +1000,7 @@ async function inicio(b){
   const ok=new Set();let borr=b?.form,otro=b?.otro;
   const ya=k=>{ok.add(k);if(ok.size<5)return;if(!listo){clearTimeout(reloj);listo=true;fallo();for(const x of $$(BOT+',#excel'))x.disabled=false;pinta();mira();
       if(b?.cat)abreCat(b.cat);else if(borr)borr.de?abrirT(null,borr):abrir(null,null,borr);
+      else if(wTexto&&!$('dw').open)abreW(wTexto);
       else if(window.GB?.volver){window.GB.volver=false;abreG()}
       else if(otro){otro.id==='dp'?abrePre():abreAj();for(const[i,v]of otro.v)if($(i))$(i).value=v}}
     else pronto()};
